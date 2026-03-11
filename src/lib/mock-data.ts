@@ -1,0 +1,330 @@
+import type {
+  Event,
+  Registration,
+  BlogPost,
+  DashboardStats,
+  CheckInStats,
+  FinancialSummary,
+  Sponsor,
+  Expense,
+  CustomField,
+  Questionnaire,
+  WaitlistEntry,
+  NewsletterSubscriber,
+  User,
+} from '@/types';
+
+export const mockEvents: Event[] = [
+  {
+    id: '1',
+    title: 'Conferência de Tecnologia 2026',
+    slug: 'conferencia-tecnologia-2026',
+    description: 'A maior conferência de tecnologia do país com speakers internacionais, workshops práticos e networking.',
+    date_start: '2026-04-15T09:00:00Z',
+    date_end: '2026-04-15T18:00:00Z',
+    location: 'Centro de Congressos de Lisboa',
+    capacity: 500,
+    registered_count: 342,
+    price: 49.99,
+    category: 'Tecnologia',
+    image_url: '',
+    is_active: true,
+    created_at: '2026-01-10T10:00:00Z',
+    updated_at: '2026-03-01T10:00:00Z',
+  },
+  {
+    id: '2',
+    title: 'Workshop de Design UX/UI',
+    slug: 'workshop-design-ux-ui',
+    description: 'Workshop intensivo de design UX/UI com projetos práticos e feedback de profissionais.',
+    date_start: '2026-05-20T10:00:00Z',
+    date_end: '2026-05-20T17:00:00Z',
+    location: 'Hub Criativo do Beato, Lisboa',
+    capacity: 50,
+    registered_count: 50,
+    price: 29.99,
+    category: 'Design',
+    image_url: '',
+    is_active: true,
+    created_at: '2026-02-01T10:00:00Z',
+    updated_at: '2026-03-05T10:00:00Z',
+  },
+  {
+    id: '3',
+    title: 'Meetup de Empreendedorismo',
+    slug: 'meetup-empreendedorismo',
+    description: 'Encontro mensal de empreendedores para partilha de experiências e networking.',
+    date_start: '2026-04-10T18:30:00Z',
+    date_end: '2026-04-10T21:00:00Z',
+    location: 'Cowork Lisboa',
+    capacity: 100,
+    registered_count: 67,
+    price: 0,
+    category: 'Negócios',
+    image_url: '',
+    is_active: true,
+    created_at: '2026-03-01T10:00:00Z',
+    updated_at: '2026-03-08T10:00:00Z',
+  },
+  {
+    id: '4',
+    title: 'Festival de Música Urbana',
+    slug: 'festival-musica-urbana',
+    description: 'Festival de música urbana com artistas nacionais e internacionais.',
+    date_start: '2026-06-15T16:00:00Z',
+    date_end: '2026-06-16T02:00:00Z',
+    location: 'Parque das Nações, Lisboa',
+    capacity: 2000,
+    registered_count: 1456,
+    price: 35,
+    category: 'Cultura',
+    image_url: '',
+    is_active: true,
+    created_at: '2026-01-15T10:00:00Z',
+    updated_at: '2026-03-09T10:00:00Z',
+  },
+  {
+    id: '5',
+    title: 'Seminário de Marketing Digital',
+    slug: 'seminario-marketing-digital',
+    description: 'Seminário sobre as últimas tendências em marketing digital e redes sociais.',
+    date_start: '2026-05-05T09:00:00Z',
+    date_end: '2026-05-05T13:00:00Z',
+    location: 'ISCTE, Lisboa',
+    capacity: 200,
+    registered_count: 89,
+    price: 15,
+    category: 'Marketing',
+    image_url: '',
+    is_active: true,
+    created_at: '2026-02-20T10:00:00Z',
+    updated_at: '2026-03-07T10:00:00Z',
+  },
+  {
+    id: '6',
+    title: 'Hackathon Social Impact',
+    slug: 'hackathon-social-impact',
+    description: 'Hackathon de 48 horas focado em soluções tecnológicas com impacto social.',
+    date_start: '2026-07-10T08:00:00Z',
+    date_end: '2026-07-12T18:00:00Z',
+    location: 'Fábrica de Startups, Lisboa',
+    capacity: 150,
+    registered_count: 112,
+    price: 0,
+    category: 'Tecnologia',
+    image_url: '',
+    is_active: true,
+    created_at: '2026-03-01T10:00:00Z',
+    updated_at: '2026-03-10T10:00:00Z',
+  },
+];
+
+export const mockRegistrations: Registration[] = [
+  {
+    id: 'r1',
+    event_id: '1',
+    user_id: 'u1',
+    name: 'João Silva',
+    email: 'joao@example.com',
+    phone: '+351912345678',
+    status: 'confirmed',
+    check_in_status: 'pending',
+    payment_status: 'paid',
+    qr_code: 'QR-001-JOAO',
+    created_at: '2026-03-05T14:00:00Z',
+    event: mockEvents[0],
+  },
+  {
+    id: 'r2',
+    event_id: '1',
+    user_id: 'u2',
+    name: 'Maria Santos',
+    email: 'maria@example.com',
+    phone: '+351923456789',
+    status: 'confirmed',
+    check_in_status: 'checked_in',
+    payment_status: 'paid',
+    qr_code: 'QR-002-MARIA',
+    created_at: '2026-03-06T09:00:00Z',
+    event: mockEvents[0],
+  },
+  {
+    id: 'r3',
+    event_id: '3',
+    user_id: 'u1',
+    name: 'João Silva',
+    email: 'joao@example.com',
+    phone: '+351912345678',
+    status: 'confirmed',
+    check_in_status: 'pending',
+    payment_status: 'free',
+    qr_code: 'QR-003-JOAO',
+    created_at: '2026-03-07T11:00:00Z',
+    event: mockEvents[2],
+  },
+  {
+    id: 'r4',
+    event_id: '1',
+    name: 'Ana Costa',
+    email: 'ana@example.com',
+    phone: '+351934567890',
+    status: 'pending',
+    check_in_status: 'pending',
+    payment_status: 'pending',
+    qr_code: 'QR-004-ANA',
+    created_at: '2026-03-08T16:30:00Z',
+    event: mockEvents[0],
+  },
+  {
+    id: 'r5',
+    event_id: '4',
+    name: 'Pedro Oliveira',
+    email: 'pedro@example.com',
+    phone: '+351945678901',
+    status: 'confirmed',
+    check_in_status: 'pending',
+    payment_status: 'paid',
+    qr_code: 'QR-005-PEDRO',
+    created_at: '2026-03-09T10:00:00Z',
+    event: mockEvents[3],
+  },
+];
+
+export const mockBlogPosts: BlogPost[] = [
+  {
+    id: 'b1',
+    title: 'Como organizar eventos de sucesso em 2026',
+    slug: 'como-organizar-eventos-sucesso-2026',
+    excerpt: 'Descubra as melhores práticas para organizar eventos memoráveis e impactantes.',
+    content: '# Como organizar eventos de sucesso\n\nOrganizar eventos de sucesso requer planeamento cuidadoso, atenção ao detalhe e uma boa dose de criatividade.\n\n## 1. Defina objetivos claros\n\nAntes de tudo, é fundamental definir o que pretende alcançar com o seu evento.\n\n## 2. Conheça o seu público\n\nEntender quem vai participar ajuda a tomar decisões mais informadas.\n\n## 3. Escolha o local ideal\n\nO espaço deve ser adequado ao tipo de evento e ao número de participantes.',
+    category: 'Dicas',
+    status: 'publicado',
+    created_at: '2026-03-01T10:00:00Z',
+    updated_at: '2026-03-01T10:00:00Z',
+  },
+  {
+    id: 'b2',
+    title: 'Tendências de eventos para 2026',
+    slug: 'tendencias-eventos-2026',
+    excerpt: 'As principais tendências que estão a moldar o futuro dos eventos.',
+    content: '# Tendências de eventos para 2026\n\nO mundo dos eventos está em constante evolução. Eis as tendências para este ano.',
+    category: 'Tendências',
+    status: 'publicado',
+    created_at: '2026-02-15T10:00:00Z',
+    updated_at: '2026-02-15T10:00:00Z',
+  },
+  {
+    id: 'b3',
+    title: 'Guia completo de check-in digital',
+    slug: 'guia-check-in-digital',
+    excerpt: 'Saiba como implementar um sistema de check-in digital eficiente.',
+    content: '# Guia completo de check-in digital\n\nO check-in digital simplifica o processo de registo e melhora a experiência dos participantes.',
+    category: 'Tecnologia',
+    status: 'publicado',
+    created_at: '2026-02-01T10:00:00Z',
+    updated_at: '2026-02-01T10:00:00Z',
+  },
+];
+
+export const mockDashboardStats: DashboardStats = {
+  total_events: 12,
+  total_registrations: 2116,
+  registrations_today: 34,
+  total_revenue: 87450,
+  newsletter_subscribers: 1523,
+};
+
+export const mockCheckInStats: CheckInStats = {
+  total: 342,
+  checked_in: 156,
+  pending: 186,
+  attendance_rate: 45.6,
+};
+
+export const mockFinancialSummary: FinancialSummary = {
+  revenue: 17096.58,
+  sponsorships: 8500,
+  paid_registrations: 342,
+  expenses: 12300,
+  net_balance: 13296.58,
+  profit_margin: 51.9,
+};
+
+export const mockSponsors: Sponsor[] = [
+  { id: 's1', event_id: '1', name: 'TechCorp', tier: 'platinum', amount: 5000, contact: 'sponsor@techcorp.pt', display_on_event: true },
+  { id: 's2', event_id: '1', name: 'DesignLab', tier: 'gold', amount: 2500, contact: 'info@designlab.pt', display_on_event: true },
+  { id: 's3', event_id: '1', name: 'StartupHub', tier: 'silver', amount: 1000, contact: 'hello@startuphub.pt', display_on_event: false },
+];
+
+export const mockExpenses: Expense[] = [
+  { id: 'e1', event_id: '1', description: 'Aluguer do espaço', category: 'venue', amount: 5000, date: '2026-03-01' },
+  { id: 'e2', event_id: '1', description: 'Catering coffee break', category: 'catering', amount: 3500, date: '2026-03-05' },
+  { id: 'e3', event_id: '1', description: 'Campanha redes sociais', category: 'marketing', amount: 1800, date: '2026-02-15' },
+  { id: 'e4', event_id: '1', description: 'Material promocional', category: 'materials', amount: 1200, date: '2026-03-10' },
+  { id: 'e5', event_id: '1', description: 'Equipamento AV', category: 'equipment', amount: 800, date: '2026-04-01' },
+];
+
+export const mockCustomFields: CustomField[] = [
+  { id: 'cf1', event_id: '1', label: 'Empresa', type: 'text', required: true, order: 1 },
+  { id: 'cf2', event_id: '1', label: 'Cargo', type: 'text', required: false, order: 2 },
+  { id: 'cf3', event_id: '1', label: 'Experiência', type: 'dropdown', required: true, options: ['Iniciante', 'Intermédio', 'Avançado'], order: 3 },
+  { id: 'cf4', event_id: '1', label: 'Restrições alimentares', type: 'textarea', required: false, order: 4 },
+];
+
+export const mockQuestionnaires: Questionnaire[] = [
+  {
+    id: 'q1',
+    event_id: '1',
+    name: 'Questionário Pré-Evento',
+    type: 'pre_event',
+    questions: [
+      { id: 'qq1', questionnaire_id: 'q1', text: 'Como soube do evento?', type: 'multiple_choice', options: ['Redes sociais', 'Email', 'Amigo/colega', 'Website', 'Outro'], required: true, order: 1 },
+      { id: 'qq2', questionnaire_id: 'q1', text: 'O que espera aprender?', type: 'text', required: false, order: 2 },
+    ],
+    created_at: '2026-03-01T10:00:00Z',
+  },
+  {
+    id: 'q2',
+    event_id: '1',
+    name: 'Questionário Pós-Evento',
+    type: 'post_event',
+    questions: [
+      { id: 'qq3', questionnaire_id: 'q2', text: 'Como avalia o evento no geral?', type: 'rating_scale', required: true, order: 1 },
+      { id: 'qq4', questionnaire_id: 'q2', text: 'Recomendaria este evento?', type: 'yes_no', required: true, order: 2 },
+      { id: 'qq5', questionnaire_id: 'q2', text: 'Sugestões de melhoria', type: 'text', required: false, order: 3 },
+    ],
+    created_at: '2026-03-01T10:00:00Z',
+  },
+];
+
+export const mockWaitlist: WaitlistEntry[] = [
+  { id: 'w1', event_id: '2', name: 'Carlos Mendes', email: 'carlos@example.com', phone: '+351911111111', group_size: 1, position: 1, status: 'waiting', created_at: '2026-03-08T10:00:00Z' },
+  { id: 'w2', event_id: '2', name: 'Sofia Rodrigues', email: 'sofia@example.com', phone: '+351922222222', group_size: 2, position: 2, status: 'notified', created_at: '2026-03-08T12:00:00Z' },
+  { id: 'w3', event_id: '2', name: 'Rui Ferreira', email: 'rui@example.com', phone: '+351933333333', group_size: 1, position: 3, status: 'waiting', created_at: '2026-03-09T09:00:00Z' },
+];
+
+export const mockNewsletterSubscribers: NewsletterSubscriber[] = [
+  { id: 'n1', name: 'João Silva', email: 'joao@example.com', status: 'active', subscribed_at: '2026-01-15T10:00:00Z' },
+  { id: 'n2', name: 'Maria Santos', email: 'maria@example.com', status: 'active', subscribed_at: '2026-02-01T10:00:00Z' },
+  { id: 'n3', name: 'Pedro Oliveira', email: 'pedro@example.com', status: 'unsubscribed', subscribed_at: '2026-01-20T10:00:00Z' },
+];
+
+export const mockUsers: User[] = [
+  { id: 'u1', name: 'Admin Principal', email: 'admin@kinesis.pt', role: 'admin', created_at: '2025-12-01T10:00:00Z', is_active: true },
+  { id: 'u2', name: 'Gestor Eventos', email: 'gestor@kinesis.pt', role: 'manager', created_at: '2026-01-01T10:00:00Z', is_active: true },
+  { id: 'u3', name: 'João Silva', email: 'joao@example.com', role: 'user', created_at: '2026-01-15T10:00:00Z', is_active: true },
+  { id: 'u4', name: 'Maria Santos', email: 'maria@example.com', role: 'user', created_at: '2026-02-01T10:00:00Z', is_active: true },
+];
+
+export const mockRegistrationChartData = Array.from({ length: 30 }, (_, i) => ({
+  date: `${String(i + 1).padStart(2, '0')}/03`,
+  count: Math.floor(Math.random() * 40) + 10,
+}));
+
+export const mockRevenueByEvent = [
+  { event: 'Conf. Tecnologia', amount: 17096 },
+  { event: 'Festival Música', amount: 50960 },
+  { event: 'Workshop Design', amount: 1499 },
+  { event: 'Seminário Marketing', amount: 1335 },
+  { event: 'Hackathon', amount: 0 },
+];
