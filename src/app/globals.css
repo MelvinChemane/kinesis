@@ -35,6 +35,24 @@
   .error-text {
     @apply text-sm text-red-600 mt-1;
   }
+  .badge {
+    @apply inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold;
+  }
+  .badge-success {
+    @apply bg-green-500 text-white border border-green-600 shadow-sm;
+  }
+  .badge-warning {
+    @apply bg-amber-500 text-white border border-amber-600 shadow-sm;
+  }
+  .badge-error {
+    @apply bg-red-500 text-white border border-red-600 shadow-sm;
+  }
+  .badge-secondary {
+    @apply bg-gray-200 text-gray-900 border border-gray-300;
+  }
+  .badge-primary {
+    @apply bg-blue-500 text-white border border-blue-600 shadow-sm;
+  }
 }
 
 :root {

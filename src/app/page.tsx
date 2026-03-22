@@ -30,7 +30,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-5xl font-bold mb-4">Kinesis</h1>
           <p className="text-xl text-blue-100 mb-8">
-           A sua plataforma de gestão de eventos moderna e intuitiva
+           Um Movimento que gera Movimento
           </p>
           <div className="flex justify-center gap-4">
             <Link href="/eventos" className="btn-outline bg-white text-primary border-white hover:bg-blue-50">

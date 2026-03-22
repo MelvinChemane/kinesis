@@ -1,9 +1,12 @@
 'use client';
 
-import { Calendar, Users, Euro, TrendingUp } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Calendar, Users, TrendingUp, DollarSign } from 'lucide-react';
 import { StatsCard } from '@/components/ui/StatsCard';
-import { mockDashboardStats, mockRegistrationChartData, mockRevenueByEvent } from '@/lib/mock-data';
+import { mockRegistrationChartData, mockRevenueByEvent } from '@/lib/mock-data';
 import { formatCurrency } from '@/lib/utils';
+import { dashboard as dashboardApi } from '@/lib/api';
+import type { DashboardStats } from '@/types';
 import {
   LineChart,
   Line,
@@ -17,7 +20,60 @@ import {
 } from 'recharts';
 
 export default function DashboardHomePage() {
- return (
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    dashboardApi.stats()
+      .then(res => {
+        console.log('Dashboard stats response:', res);
+        // Handle both wrapped (res.data) and unwrapped responses
+        const data = res.data ?? res;
+        setStats(data as DashboardStats);
+      })
+      .catch(err => {
+        console.error('Dashboard stats error:', err);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-content">Dashboard</h1>
+          <p className="text-content-subtle mt-1">Visão geral do seu sistema de eventos</p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="card h-32 animate-pulse bg-surface-muted" />
+          ))}
+        </div>
+      </div>
+    );
+  }
+  
+  if (!stats) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-content">Dashboard</h1>
+          <p className="text-content-subtle mt-1">Visão geral do seu sistema de eventos</p>
+        </div>
+        <div className="card text-center py-12">
+          <p className="text-content-subtle mb-4">Erro ao carregar dados do dashboard.</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="btn-primary"
+          >
+            Tentar Novamente
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-content">Dashboard</h1>
@@ -28,27 +84,27 @@ export default function DashboardHomePage() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatsCard
           title="Total Eventos"
-         value={mockDashboardStats.total_events}
-         icon={<Calendar size={24} />}
-         trend={{ value: 12, label: 'vs mês anterior' }}
+          value={stats.total_events}
+          icon={<Calendar size={24} />}
+          trend={{ value: 12, label: 'vs mês anterior' }}
         />
         <StatsCard
           title="Total Inscrições"
-         value={mockDashboardStats.total_registrations}
-         icon={<Users size={24} />}
-         trend={{ value: 8.5, label: 'vs mês anterior' }}
+          value={stats.total_registrations}
+          icon={<Users size={24} />}
+          trend={{ value: 8.5, label: 'vs mês anterior' }}
         />
         <StatsCard
           title="Inscrições Hoje"
-         value={mockDashboardStats.registrations_today}
-         icon={<TrendingUp size={24} />}
-         trend={{ value: 15.2, label: 'vs ontem' }}
+          value={stats.today_registrations}
+          icon={<TrendingUp size={24} />}
+          trend={{ value: 15.2, label: 'vs ontem' }}
         />
         <StatsCard
           title="Receita Total"
-         value={formatCurrency(mockDashboardStats.total_revenue)}
-         icon={<Euro size={24} />}
-         trend={{ value: 23.7, label: 'vs mês anterior' }}
+          value={formatCurrency(stats.total_revenue)}
+          icon={<DollarSign size={24} />}
+          trend={{ value: 23.7, label: 'vs mês anterior' }}
         />
       </div>
 
@@ -80,7 +136,6 @@ export default function DashboardHomePage() {
               <YAxis stroke="#64748B" fontSize={12} />
               <Tooltip
                contentStyle={{ backgroundColor: '#fff', border: '1px solid #E2E8F0', borderRadius: '8px' }}
-                formatter={(value: number) => formatCurrency(value)}
               />
               <Bar dataKey="amount" fill="#1E40AF" radius={[4, 4, 0, 0]} />
             </BarChart>

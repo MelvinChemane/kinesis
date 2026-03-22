@@ -249,7 +249,7 @@ export interface CheckInStats {
 export interface DashboardStats {
   total_events: number;
   total_registrations: number;
-  registrations_today: number;
+  today_registrations: number;  // API returns this field name
   total_revenue: number;
   newsletter_subscribers: number;
 }

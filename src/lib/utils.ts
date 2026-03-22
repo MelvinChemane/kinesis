@@ -10,9 +10,9 @@ export function formatDateTime(date: string): string {
 }
 
 export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat('pt-PT', {
+  return new Intl.NumberFormat('pt-MZ', {
     style: 'currency',
-    currency: 'EUR',
+    currency: 'MZN',
   }).format(value);
 }
 

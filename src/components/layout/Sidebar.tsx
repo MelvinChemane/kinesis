@@ -14,10 +14,21 @@ import {
   Settings,
   ChevronDown,
   X,
+  DollarSign,
+  Handshake,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+
+// Helper to get cookie value
+function getCookie(name: string): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  const value = `; ${document.cookie}`;
+  const parts = value.split(`; ${name}=`);
+  if (parts.length === 2) return parts.pop()?.split(';').shift();
+  return undefined;
+}
 
 interface NavItem {
   label: string;
@@ -69,6 +80,17 @@ const navItems: NavItem[] = [
     roles: ['admin'],
   },
   {
+    label: 'Finanças',
+    href: '/dashboard/financas',
+    icon: <DollarSign size={20} />,
+    roles: ['admin', 'manager'],
+    children: [
+      { label: 'Patrocinadores', href: '/dashboard/financas/patrocinadores' },
+      { label: 'Parceiros', href: '/dashboard/financas/parceiros' },
+      { label: 'Transações', href: '/dashboard/financas/transacoes' },
+    ],
+  },
+  {
     label: 'Análises',
     href: '/dashboard/analiticas',
     icon: <BarChart3 size={20} />,
@@ -91,6 +113,13 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { user } = useAuth();
   const [expandedItems, setExpandedItems] = useState<string[]>(['/dashboard/eventos']);
+  const [mounted, setMounted] = useState(false);
+  const [cookieRole, setCookieRole] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    setMounted(true);
+    setCookieRole(getCookie('role'));
+  }, []);
 
   const toggleExpand = (href: string) => {
     setExpandedItems((prev) =>
@@ -98,9 +127,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     );
   };
 
+  // Use user.role from auth context, fallback to cookie (client-side only)
+  const effectiveRole = user?.role || (mounted ? cookieRole : undefined);
+  
+  console.log('Sidebar debug - user?.role:', user?.role, 'cookieRole:', cookieRole, 'effectiveRole:', effectiveRole);
+
   const filteredItems = navItems.filter(
-    (item) => user && item.roles.includes(user.role as 'admin' | 'manager')
+    (item) => effectiveRole && item.roles.includes(effectiveRole as 'admin' | 'manager')
   );
+
+  // Prevent hydration mismatch - render nothing until mounted
+  if (!mounted) return null;
 
   return (
     <>

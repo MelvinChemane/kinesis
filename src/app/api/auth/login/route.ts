@@ -15,9 +15,9 @@ export async function POST(request: Request) {
   console.log('Raw status:', res.status);
   console.log('Raw data:', JSON.stringify(data, null, 2));
 
-  const token = data.data?.session?.access_token || data.session?.access_token;
-  //const role = data.data?.user?.role || data.user?.role;
-  const role = data.user?.user_metadata?.role || data.session?.user?.user_metadata?.role;
+  // Backend returns { user, session, message }
+  const token = data.session?.access_token;
+  const role = data.user?.user_metadata?.role ?? 'user';
 
   console.log('Token found:', token ? 'YES - ' + token.substring(0, 20) : 'NO');
   console.log('Role found:', role ?? 'NOT FOUND');
@@ -36,14 +36,13 @@ export async function POST(request: Request) {
       maxAge: 86400,
     });
   }
-  if (role) {
-    response.cookies.set('role', role, {
-      httpOnly: false,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 86400,
-    });
-  }
+  // Always set role cookie (defaults to 'user')
+  response.cookies.set('role', role, {
+    httpOnly: false,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 86400,
+  });
 
   return response;
 }

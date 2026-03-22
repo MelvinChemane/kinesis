@@ -124,18 +124,28 @@ export const auth = {
     const response = await res.json();
 
     // Still store token in memory/localStorage for API calls
-    if (response.data?.session?.access_token) {
-      setAuthToken(response.data.session.access_token);
+    // response is raw: { user, session, message }
+    if (response.session?.access_token) {
+      setAuthToken(response.session.access_token);
     }
 
     return response;
   },
-  // rest unchanged...
-  register: (data: RegisterPayload) =>
-    request<ApiResponse<{ user: User }>>('/auth/register', {
+  register: async (data: RegisterPayload) => {
+    // Hit the Next.js API route, not the Express server directly
+    const res = await fetch('/api/auth/register', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
-    }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.message || 'Registration failed');
+    }
+
+    return res.json();
+  },
   me: () => request<ApiResponse<User>>('/auth/me'),
   logout: () => {
     setAuthToken(null);
