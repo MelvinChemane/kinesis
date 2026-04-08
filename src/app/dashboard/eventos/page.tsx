@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Plus, Pencil, Users, DollarSign, Trash2, Loader2 } from 'lucide-react';
+import { Plus, Trash2, Loader2, MoreVertical, Edit, Eye, BarChart3 } from 'lucide-react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DataTable } from '@/components/ui/DataTable';
 import { Badge } from '@/components/ui/Badge';
@@ -31,38 +31,37 @@ export default function EventsManagementPage() {
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
   // Fetch events from API
   useEffect(() => {
     const fetchEvents = async () => {
-      try {
-        setLoading(true);
-        const response = await events.list();
-        console.log('Events API response:', response);
-        
-        // Handle both wrapped (response.data) and unwrapped responses
-        const eventsData = response.data || response;
-        const eventsArray = Array.isArray(eventsData) ? eventsData : eventsData?.items || [];
-        
-        const mappedEvents: EventTableItem[] = eventsArray.map((e: Event) => ({
-          id: e.id,
-          title: e.title,
-          category: e.category,
-          date: e.date_start,
-          capacity: e.capacity,
-          registrations: e.registered_count || 0,
-          price: e.price,
-          is_active: e.is_active,
-        }));
-        
-        setEventList(mappedEvents);
-      } catch (error) {
-        console.error('Error fetching events:', error);
-        toast.error('Erro ao carregar eventos. Tente novamente.');
-      } finally {
-        setLoading(false);
-      }
-    };
+  try {
+    setLoading(true);
+    const response = await events.listAll();
+    console.log('Events API response:', response);
+
+    const eventsArray = response.events || [];
+
+    const mappedEvents: EventTableItem[] = eventsArray.map((e: Event) => ({
+      id: e.id,
+      title: e.title,
+      category: e.category,
+      date: e.date_start || e.start_date,
+      capacity: e.capacity || e.max_capacity,
+      registrations: e.registered_count || e.registration_count || 0,
+      price: e.price,
+      is_active: e.is_active,
+    }));
+
+    setEventList(mappedEvents);
+  } catch (error) {
+    console.error('Error fetching events:', error);
+    toast.error('Erro ao carregar eventos. Tente novamente.');
+  } finally {
+    setLoading(false);
+  }
+};
 
     fetchEvents();
   }, []);
@@ -138,41 +137,70 @@ export default function EventsManagementPage() {
     {
       id: 'actions',
       header: 'Ações',
-      cell: ({ row }) => (
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/dashboard/eventos/${row.original.id}/editar`}
-            className="p-1 hover:bg-surface-muted rounded transition-colors"
-            title="Editar"
-          >
-            <Pencil size={16} className="text-content-subtle" />
-          </Link>
-          <Link
-            href={`/dashboard/eventos/${row.original.id}/inscricoes`}
-            className="p-1 hover:bg-surface-muted rounded transition-colors"
-            title="Ver Inscrições"
-          >
-            <Users size={16} className="text-content-subtle" />
-          </Link>
-          <Link
-            href={`/dashboard/eventos/${row.original.id}/financeiro`}
-            className="p-1 hover:bg-surface-muted rounded transition-colors"
-            title="Financeiro"
-          >
-            <DollarSign size={16} className="text-content-subtle" />
-          </Link>
-          <button
-            onClick={() => {
-              setSelectedEvent(row.original.id);
-              setShowDeleteDialog(true);
-            }}
-            className="p-1 hover:bg-red-50 rounded transition-colors"
-            title="Eliminar"
-          >
-            <Trash2 size={16} className="text-red-600" />
-          </button>
-        </div>
-      ),
+      cell: ({ row }) => {
+        const isOpen = openMenuId === row.original.id;
+        
+        return (
+          <div className="relative">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMenuId(isOpen ? null : row.original.id);
+              }}
+              className="p-2 hover:bg-surface-muted rounded-lg transition-colors"
+            >
+              <MoreVertical size={18} className="text-content-subtle" />
+            </button>
+            
+            {isOpen && (
+              <>
+                <div 
+                  className="fixed inset-0 z-10" 
+                  onClick={() => setOpenMenuId(null)}
+                />
+                <div className="absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-border z-20 py-1">
+                  <Link
+                    href={`/dashboard/eventos/${row.original.id}/editar`}
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-content hover:bg-surface-muted transition-colors"
+                    onClick={() => setOpenMenuId(null)}
+                  >
+                    <Edit size={16} />
+                    Editar
+                  </Link>
+                  <Link
+                    href={`/dashboard/eventos/${row.original.id}/inscricoes`}
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-content hover:bg-surface-muted transition-colors"
+                    onClick={() => setOpenMenuId(null)}
+                  >
+                    <Eye size={16} />
+                    Ver Inscrições
+                  </Link>
+                  <Link
+                    href={`/dashboard/eventos/${row.original.id}/financeiro`}
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-content hover:bg-surface-muted transition-colors"
+                    onClick={() => setOpenMenuId(null)}
+                  >
+                    <BarChart3 size={16} />
+                    Financeiro
+                  </Link>
+                  <div className="border-t border-border my-1" />
+                  <button
+                    onClick={() => {
+                      setSelectedEvent(row.original.id);
+                      setShowDeleteDialog(true);
+                      setOpenMenuId(null);
+                    }}
+                    className="flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full transition-colors"
+                  >
+                    <Trash2 size={16} />
+                    Eliminar
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      },
     },
   ];
 
@@ -217,7 +245,6 @@ export default function EventsManagementPage() {
         message="Tem a certeza que deseja eliminar este evento? Esta ação não pode ser desfeita."
         confirmText={deleting ? 'A eliminar...' : 'Eliminar'}
         variant="danger"
-        confirmDisabled={deleting}
       />
     </div>
   );

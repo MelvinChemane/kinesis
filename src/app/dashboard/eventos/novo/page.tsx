@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { ArrowLeft, Save, Upload, X, Loader2 } from 'lucide-react';
+import { ArrowLeft, Save, Upload, X, Loader2, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { events } from '@/lib/api';
-import type { EventFormData } from '@/types';
+import { events, questionnaires } from '@/lib/api';
+import type { EventFormData, Question } from '@/types';
+import QuestionnaireModal from '@/components/ui/QuestionnaireModal';
 
 export default function NewEventPage() {
   const router = useRouter();
@@ -25,6 +26,12 @@ export default function NewEventPage() {
     is_active: true,
   });
 
+  // Questionnaire state
+  const [activeTab, setActiveTab] = useState<'pre_event' | 'post_event'>('pre_event');
+  const [showQuestionnaireModal, setShowQuestionnaireModal] = useState(false);
+  const [questionnaireName, setQuestionnaireName] = useState('');
+  const [questions, setQuestions] = useState<Partial<Question>[]>([]);
+
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -41,6 +48,29 @@ export default function NewEventPage() {
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
+  };
+
+  const handleAddQuestionnaire = (name: string, questions: Partial<Question>[]) => {
+    // Store questionnaire temporarily (will be saved after event creation)
+    const newQuestionnaire = {
+      name,
+      type: activeTab,
+      questions: questions.map((q, idx) => ({
+        text: q.text || '',
+        type: q.type || 'text',
+        required: q.required || false,
+        order: idx,
+        options: q.options || [],
+      })),
+    };
+
+    // Save to sessionStorage to use after event creation
+    const existing = JSON.parse(sessionStorage.getItem('pendingQuestionnaires') || '[]');
+    existing.push(newQuestionnaire);
+    sessionStorage.setItem('pendingQuestionnaires', JSON.stringify(existing));
+
+    toast.success('Questionário adicionado! Será criado após salvar o evento.');
+    setShowQuestionnaireModal(false);
   };
 
   // Generate slug from title
@@ -75,6 +105,23 @@ export default function NewEventPage() {
 
       const response = await events.create(eventData);
       console.log('Event created:', response);
+
+      // Create pending questionnaires
+      const pendingQuestionnaires = JSON.parse(sessionStorage.getItem('pendingQuestionnaires') || '[]');
+      const eventId = response.data?.id || response.id;
+      
+      if (eventId && pendingQuestionnaires.length > 0) {
+        for (const q of pendingQuestionnaires) {
+          await questionnaires.create({
+            event_id: eventId,
+            name: q.name,
+            type: q.type,
+            questions: q.questions,
+          });
+        }
+        sessionStorage.removeItem('pendingQuestionnaires');
+        toast.success(`${pendingQuestionnaires.length} questionário(s) criado(s) com sucesso!`);
+      }
 
       toast.success('Evento criado com sucesso!');
       

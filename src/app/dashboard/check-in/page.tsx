@@ -1,128 +1,161 @@
 'use client';
 
-import { useState } from 'react';
-import { QrCode, Search, CheckCircle, XCircle, Camera, Users, Calendar } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { QrCode, Search, CheckCircle, XCircle, Camera, Users, Calendar, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { events, registrations, checkin } from '@/lib/api';
+import type { Event, Registration } from '@/types';
 
-interface Event {
-  id: string;
-  title: string;
-  date: string;
-  totalRegistrations: number;
-  checkedIn: number;
+interface EventWithStats extends Event {
+  checkedInCount?: number;
 }
-
-interface Participant {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  checkedIn: boolean;
-  checkInTime?: string;
-  ticketType: string;
-}
-
-const mockEvents: Event[] = [
-  {
-    id: '1',
-    title: 'Conferência Tech 2026',
-    date: '2026-02-15',
-    totalRegistrations: 150,
-    checkedIn: 89,
-  },
-  {
-    id: '2',
-    title: 'Workshop React',
-    date: '2026-02-20',
-    totalRegistrations: 50,
-    checkedIn: 12,
-  },
-  {
-    id: '3',
-    title: 'Networking Empresarial',
-    date: '2026-03-01',
-    totalRegistrations: 80,
-    checkedIn: 0,
-  },
-];
-
-const mockParticipants: Record<string, Participant[]> = {
-  '1': [
-    { id: 'p1', name: 'João Silva', email: 'joao@email.pt', phone: '841234567', checkedIn: true, checkInTime: '2026-02-15T09:30:00Z', ticketType: 'VIP' },
-    { id: 'p2', name: 'Maria Santos', email: 'maria@email.pt', phone: '842345678', checkedIn: false, ticketType: 'Standard' },
-    { id: 'p3', name: 'Pedro Costa', email: 'pedro@email.pt', phone: '843456789', checkedIn: false, ticketType: 'Standard' },
-    { id: 'p4', name: 'Ana Pereira', email: 'ana@email.pt', phone: '844567890', checkedIn: true, checkInTime: '2026-02-15T09:45:00Z', ticketType: 'VIP' },
-  ],
-  '2': [
-    { id: 'p5', name: 'Carlos Mendes', email: 'carlos@email.pt', phone: '845678901', checkedIn: true, checkInTime: '2026-02-20T14:00:00Z', ticketType: 'Standard' },
-    { id: 'p6', name: 'Sofia Lima', email: 'sofia@email.pt', phone: '846789012', checkedIn: false, ticketType: 'Standard' },
-  ],
-  '3': [
-    { id: 'p7', name: 'Miguel Torres', email: 'miguel@email.pt', phone: '847890123', checkedIn: false, ticketType: 'Early Bird' },
-  ],
-};
 
 export default function CheckInPage() {
+  const [eventList, setEventList] = useState<EventWithStats[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [participants, setParticipants] = useState<Record<string, Participant[]>>(mockParticipants);
+  const [participantList, setParticipantList] = useState<Registration[]>([]);
   const [scanning, setScanning] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadingParticipants, setLoadingParticipants] = useState(false);
+  const [qrInput, setQrInput] = useState('');
 
-  const currentParticipants = selectedEvent ? participants[selectedEvent] || [] : [];
-  
-  const filteredParticipants = currentParticipants.filter(
+  // Fetch events on mount
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        setLoading(true);
+        const response = await events.list();
+        const eventsData = response.data || response;
+        const eventsArray = Array.isArray(eventsData) ? eventsData : eventsData?.items || [];
+        
+        // Fetch check-in stats for each event
+        const eventsWithStats = await Promise.all(
+          eventsArray.map(async (event: Event) => {
+            try {
+              const statsRes = await checkin.stats(event.id);
+              const stats = statsRes.data || statsRes;
+              return { ...event, checkedInCount: stats?.checked_in_count || 0 };
+            } catch {
+              return { ...event, checkedInCount: 0 };
+            }
+          })
+        );
+        
+        setEventList(eventsWithStats);
+      } catch (error) {
+        console.error('Error fetching events:', error);
+        toast.error('Erro ao carregar eventos');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, []);
+
+  // Fetch participants when event is selected
+  useEffect(() => {
+    if (!selectedEvent) return;
+
+    const fetchParticipants = async () => {
+      try {
+        setLoadingParticipants(true);
+        const response = await registrations.listByEvent(selectedEvent);
+        const regsData = response.data || response;
+        const regsArray = Array.isArray(regsData) ? regsData : regsData?.items || [];
+        setParticipantList(regsArray);
+      } catch (error) {
+        console.error('Error fetching participants:', error);
+        toast.error('Erro ao carregar participantes');
+      } finally {
+        setLoadingParticipants(false);
+      }
+    };
+
+    fetchParticipants();
+  }, [selectedEvent]);
+
+  const filteredParticipants = participantList.filter(
     (p) =>
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.phone.includes(searchQuery)
+      p.phone?.includes(searchQuery)
   );
 
-  const checkedInCount = currentParticipants.filter(p => p.checkedIn).length;
-  const pendingCount = currentParticipants.filter(p => !p.checkedIn).length;
+  const checkedInCount = participantList.filter(p => p.check_in_status === 'checked_in').length;
+  const pendingCount = participantList.filter(p => p.check_in_status !== 'checked_in').length;
 
-  const handleCheckIn = (participantId: string) => {
+  const handleCheckIn = async (participantId: string) => {
     if (!selectedEvent) return;
     
-    setParticipants(prev => ({
-      ...prev,
-      [selectedEvent]: prev[selectedEvent].map(p => 
-        p.id === participantId 
-          ? { ...p, checkedIn: true, checkInTime: new Date().toISOString() }
-          : p
-      )
-    }));
-    toast.success('Check-in realizado com sucesso!');
+    try {
+      await checkin.manual({ registration_id: participantId });
+      
+      // Update local state
+      setParticipantList(prev =>
+        prev.map(p =>
+          p.id === participantId
+            ? { ...p, check_in_status: 'checked_in' as const }
+            : p
+        )
+      );
+      toast.success('Check-in realizado com sucesso!');
+    } catch (error) {
+      console.error('Check-in error:', error);
+      toast.error('Erro ao realizar check-in');
+    }
   };
 
-  const handleCheckInAll = () => {
-    if (!selectedEvent) return;
-    
-    const pendingParticipants = currentParticipants.filter(p => !p.checkedIn);
-    if (pendingParticipants.length === 0) {
-      toast.info('Todos os participantes já fizeram check-in!');
+  const handleQRScan = async () => {
+    if (!qrInput.trim() || !selectedEvent) {
+      toast.error('Por favor, insira o código QR');
       return;
     }
-    
-    setParticipants(prev => ({
-      ...prev,
-      [selectedEvent]: prev[selectedEvent].map(p => 
-        !p.checkedIn 
-          ? { ...p, checkedIn: true, checkInTime: new Date().toISOString() }
-          : p
-      )
-    }));
-    toast.success(`${pendingParticipants.length} check-ins realizados!`);
-  };
 
-  const startScanning = () => {
-    setScanning(true);
-    setTimeout(() => {
+    try {
+      setScanning(true);
+      const response = await checkin.scan({ 
+        qr_code: qrInput.trim(), 
+        event_id: selectedEvent 
+      });
+      
+      const result = response.data || response;
+      
+      if (result.success) {
+        toast.success(`Check-in realizado: ${result.participant_name}`);
+        // Refresh participants list
+        const regsRes = await registrations.listByEvent(selectedEvent);
+        const regsData = regsRes.data || regsRes;
+        setParticipantList(Array.isArray(regsData) ? regsData : regsData?.items || []);
+        setQrInput('');
+      } else {
+        toast.error(result.message || 'QR Code inválido');
+      }
+    } catch (error) {
+      console.error('QR scan error:', error);
+      toast.error('Erro ao ler QR Code');
+    } finally {
       setScanning(false);
-      toast.success('QR Code lido com sucesso!');
-    }, 3000);
+    }
   };
 
   // Event Selection View
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold text-content">Check-In</h1>
+          <p className="text-content-subtle mt-1">Selecione um evento para gerenciar o check-in</p>
+        </div>
+        <div className="card flex items-center justify-center py-12">
+          <Loader2 className="animate-spin text-primary" size={32} />
+          <span className="ml-3 text-content-subtle">A carregar eventos...</span>
+        </div>
+      </div>
+    );
+  }
+
   if (!selectedEvent) {
     return (
       <div className="space-y-6">
@@ -131,53 +164,63 @@ export default function CheckInPage() {
           <p className="text-content-subtle mt-1">Selecione um evento para gerenciar o check-in</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {mockEvents.map((event) => (
-            <div
-              key={event.id}
-              onClick={() => setSelectedEvent(event.id)}
-              className="card cursor-pointer hover:border-primary transition-colors"
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <h3 className="font-semibold text-content">{event.title}</h3>
-                  <p className="text-sm text-content-subtle mt-1 flex items-center gap-1">
-                    <Calendar size={14} />
-                    {new Date(event.date).toLocaleDateString('pt-PT')}
-                  </p>
+        {eventList.length === 0 ? (
+          <div className="card text-center py-12">
+            <p className="text-content-subtle">Nenhum evento encontrado.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {eventList.map((event) => (
+              <div
+                key={event.id}
+                onClick={() => setSelectedEvent(event.id)}
+                className="card cursor-pointer hover:border-primary transition-colors"
+              >
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-semibold text-content">{event.title}</h3>
+                    <p className="text-sm text-content-subtle mt-1 flex items-center gap-1">
+                      <Calendar size={14} />
+                      {new Date(event.date_start).toLocaleDateString('pt-PT')}
+                    </p>
+                  </div>
+                  <div className="p-2 bg-primary-light rounded-lg">
+                    <QrCode className="text-primary" size={20} />
+                  </div>
                 </div>
-                <div className="p-2 bg-primary-light rounded-lg">
-                  <QrCode className="text-primary" size={20} />
+                
+                <div className="mt-4 flex items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <Users size={16} className="text-content-subtle" />
+                    <span className="text-sm text-content-subtle">
+                      {event.checkedInCount || 0}/{event.registered_count || 0}
+                    </span>
+                  </div>
+                  <div className="flex-1 bg-surface-muted rounded-full h-2">
+                    <div
+                      className="bg-success h-2 rounded-full transition-all"
+                      style={{ 
+                        width: `${event.registered_count ? ((event.checkedInCount || 0) / event.registered_count) * 100 : 0}%` 
+                      }}
+                    />
+                  </div>
                 </div>
+                
+                <p className="text-xs text-content-subtle mt-2">
+                  {event.registered_count 
+                    ? Math.round(((event.checkedInCount || 0) / event.registered_count) * 100) 
+                    : 0}% concluído
+                </p>
               </div>
-              
-              <div className="mt-4 flex items-center gap-4">
-                <div className="flex items-center gap-2">
-                  <Users size={16} className="text-content-subtle" />
-                  <span className="text-sm text-content-subtle">
-                    {event.checkedIn}/{event.totalRegistrations}
-                  </span>
-                </div>
-                <div className="flex-1 bg-surface-muted rounded-full h-2">
-                  <div
-                    className="bg-success h-2 rounded-full transition-all"
-                    style={{ width: `${(event.checkedIn / event.totalRegistrations) * 100}%` }}
-                  />
-                </div>
-              </div>
-              
-              <p className="text-xs text-content-subtle mt-2">
-                {Math.round((event.checkedIn / event.totalRegistrations) * 100)}% concluído
-              </p>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     );
   }
 
   // Check-in View for Selected Event
-  const currentEvent = mockEvents.find(e => e.id === selectedEvent);
+  const currentEvent = eventList.find(e => e.id === selectedEvent);
 
   return (
     <div className="space-y-6">
@@ -193,17 +236,10 @@ export default function CheckInPage() {
           <div>
             <h1 className="text-2xl font-bold text-content">{currentEvent?.title}</h1>
             <p className="text-content-subtle mt-1">
-              {checkedInCount} de {currentParticipants.length} check-ins realizados
+              {checkedInCount} de {participantList.length} check-ins realizados
             </p>
           </div>
         </div>
-        <button
-          onClick={handleCheckInAll}
-          className="btn-primary flex items-center gap-2"
-        >
-          <CheckCircle size={18} />
-          Check-in em Massa
-        </button>
       </div>
 
       {/* Stats Cards */}
@@ -237,7 +273,7 @@ export default function CheckInPage() {
             </div>
             <div>
               <p className="text-sm text-content-subtle">Total</p>
-              <p className="text-2xl font-bold text-content">{currentParticipants.length}</p>
+              <p className="text-2xl font-bold text-content">{participantList.length}</p>
             </div>
           </div>
         </div>
@@ -248,26 +284,31 @@ export default function CheckInPage() {
         <div className="lg:col-span-1">
           <div className="card">
             <h2 className="text-lg font-semibold text-content mb-4">Leitor QR</h2>
-            <div className="aspect-square bg-surface-muted rounded-xl flex items-center justify-center relative overflow-hidden">
-              {scanning ? (
-                <div className="text-center">
-                  <Camera size={48} className="mx-auto text-primary animate-pulse" />
-                  <p className="mt-2 text-sm text-content-subtle">A ler QR Code...</p>
-                </div>
-              ) : (
-                <div className="text-center">
-                  <QrCode size={48} className="mx-auto text-content-subtle" />
-                  <p className="mt-2 text-sm text-content-subtle">Clique para iniciar</p>
-                </div>
-              )}
+            <div className="space-y-4">
+              <input
+                type="text"
+                value={qrInput}
+                onChange={(e) => setQrInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleQRScan()}
+                className="input-field"
+                placeholder="Cole o código QR aqui..."
+              />
+              <button
+                onClick={handleQRScan}
+                disabled={scanning || !qrInput.trim()}
+                className="w-full btn-primary flex items-center justify-center gap-2"
+              >
+                {scanning ? (
+                  <Loader2 size={18} className="animate-spin" />
+                ) : (
+                  <Camera size={18} />
+                )}
+                {scanning ? 'A processar...' : 'Escanear QR Code'}
+              </button>
             </div>
-            <button
-              onClick={startScanning}
-              disabled={scanning}
-              className="w-full mt-4 btn-primary"
-            >
-              {scanning ? 'A ler...' : 'Escanear QR Code'}
-            </button>
+            <p className="text-xs text-content-subtle mt-3 text-center">
+              Ou pressione Enter após inserir o código
+            </p>
           </div>
         </div>
 
@@ -287,69 +328,84 @@ export default function CheckInPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-3 px-4 font-semibold text-content">Participante</th>
-                    <th className="text-left py-3 px-4 font-semibold text-content">Bilhete</th>
-                    <th className="text-center py-3 px-4 font-semibold text-content">Estado</th>
-                    <th className="text-right py-3 px-4 font-semibold text-content">Ação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredParticipants.map((participant) => (
-                    <tr 
-                      key={participant.id} 
-                      className={`border-b border-border last:border-0 ${
-                        participant.checkedIn ? 'bg-success/5' : ''
-                      }`}
-                    >
-                      <td className="py-3 px-4">
-                        <div>
-                          <p className="font-medium text-content">{participant.name}</p>
-                          <p className="text-sm text-content-subtle">{participant.email}</p>
-                          <p className="text-xs text-content-subtle">{participant.phone}</p>
-                        </div>
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="badge badge-secondary">{participant.ticketType}</span>
-                      </td>
-                      <td className="py-3 px-4">
-                        {participant.checkedIn ? (
-                          <div className="flex flex-col items-center gap-1">
-                            <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-success text-white rounded-full text-sm font-medium">
-                              <CheckCircle size={16} />
-                              Presente
-                            </span>
-                            <span className="text-xs text-content-subtle">
-                              {new Date(participant.checkInTime!).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}
-                            </span>
-                          </div>
-                        ) : (
-                          <div className="flex justify-center">
-                            <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-surface border-2 border-warning text-warning rounded-full text-sm font-medium">
-                              <XCircle size={16} />
-                              Pendente
-                            </span>
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        {!participant.checkedIn && (
-                          <button
-                            onClick={() => handleCheckIn(participant.id)}
-                            className="btn-primary text-sm"
-                          >
-                            Check-In
-                          </button>
-                        )}
-                      </td>
+            {loadingParticipants ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="animate-spin text-primary" size={24} />
+                <span className="ml-2 text-content-subtle">A carregar participantes...</span>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <th className="text-left py-3 px-4 font-semibold text-content">Participante</th>
+                      <th className="text-left py-3 px-4 font-semibold text-content">Estado</th>
+                      <th className="text-center py-3 px-4 font-semibold text-content">Check-in</th>
+                      <th className="text-right py-3 px-4 font-semibold text-content">Ação</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {filteredParticipants.map((participant) => (
+                      <tr 
+                        key={participant.id} 
+                        className={`border-b border-border last:border-0 ${
+                          participant.check_in_status === 'checked_in' ? 'bg-success/5' : ''
+                        }`}
+                      >
+                        <td className="py-3 px-4">
+                          <div>
+                            <p className="font-medium text-content">{participant.name}</p>
+                            <p className="text-sm text-content-subtle">{participant.email}</p>
+                            <p className="text-xs text-content-subtle">{participant.phone}</p>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4">
+                          <span className={`badge ${
+                            participant.status === 'confirmed' ? 'badge-success' : 
+                            participant.status === 'pending' ? 'badge-warning' : 'badge-error'
+                          }`}>
+                            {participant.status === 'confirmed' ? 'Confirmado' : 
+                             participant.status === 'pending' ? 'Pendente' : 'Cancelado'}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          {participant.check_in_status === 'checked_in' ? (
+                            <div className="flex flex-col items-center gap-1">
+                              <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-success text-white rounded-full text-sm font-medium">
+                                <CheckCircle size={16} />
+                                Presente
+                              </span>
+                            </div>
+                          ) : (
+                            <div className="flex justify-center">
+                              <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-surface border-2 border-warning text-warning rounded-full text-sm font-medium">
+                                <XCircle size={16} />
+                                Pendente
+                              </span>
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4 text-right">
+                          {participant.check_in_status !== 'checked_in' && participant.status === 'confirmed' && (
+                            <button
+                              onClick={() => handleCheckIn(participant.id)}
+                              className="btn-primary text-sm"
+                            >
+                              Check-In
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {filteredParticipants.length === 0 && (
+                  <div className="text-center py-8">
+                    <p className="text-content-subtle">Nenhum participante encontrado.</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

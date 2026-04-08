@@ -12,6 +12,7 @@ import type {
   FinancialSummary,
   Sponsor,
   Expense,
+  Partner,
   BlogPost,
   NewsletterSubscriber,
   User,
@@ -163,10 +164,15 @@ export const events = {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request<PaginatedResponse<Event>>(`/events${qs}`);
   },
+  listAll: (params?: Record<string, string>) => {
+    const merged = { all: 'true', ...params };
+    const qs = '?' + new URLSearchParams(merged).toString();
+    return request<PaginatedResponse<Event>>(`/events${qs}`);
+  },
   getBySlug: (slug: string) =>
     request<ApiResponse<Event>>(`/events/slug/${slug}`),
   getById: (id: string) =>
-    request<ApiResponse<Event>>(`/events/${id}`),
+    request<ApiResponse<Event>>(`/events/id/${id}`),
   create: (data: EventFormData) =>
     request<ApiResponse<Event>>('/events', {
       method: 'POST',
@@ -293,6 +299,28 @@ export const financial = {
   },
 };
 
+// ── Partners (Global) ────────────────────────────────────────
+export const partners = {
+  list: (params?: Record<string, string>) => {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    return request<ApiResponse<Partner[]>>(`/partners${qs}`);
+  },
+  getById: (id: string) =>
+    request<ApiResponse<Partner>>(`/partners/${id}`),
+  create: (data: Omit<Partner, 'id' | 'created_at' | 'updated_at'>) =>
+    request<ApiResponse<Partner>>('/partners', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  update: (id: string, data: Partial<Partner>) =>
+    request<ApiResponse<Partner>>(`/partners/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+  delete: (id: string) =>
+    request(`/partners/${id}`, { method: 'DELETE' }),
+};
+
 // ── Check-in ──────────────────────────────────────────────────
 export const checkin = {
   scan: (data: { qr_code: string; event_id: string }) =>
@@ -320,7 +348,7 @@ export const checkin = {
 export const blog = {
   list: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
-    return request<PaginatedResponse<BlogPost>>(`/blog${qs}`);
+    return request<PaginatedResponse<BlogPost>>(`/admin/blog/posts${qs}`);
   },
   getBySlug: (slug: string) =>
     request<ApiResponse<BlogPost>>(`/blog/slug/${slug}`),

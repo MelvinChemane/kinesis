@@ -207,6 +207,22 @@ export interface FinancialSummary {
   profit_margin: number;
 }
 
+// ── Partners (Global) ────────────────────────────────────────
+export interface Partner {
+  id: string;
+  name: string;
+  category: string;
+  description?: string;
+  website_url?: string;
+  logo_url?: string;
+  contact_name: string;
+  contact_email: string;
+  contact_phone?: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 // ── Blog ─────────────────────────────────────────────────────
 export interface BlogPost {
   id: string;
